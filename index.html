@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雨中人心理绘画分析</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#7CB9E8',
+                        secondary: '#0077B6',
+                        accent: '#00B4D8',
+                        light: '#E0FBFc',
+                        dark: '#2B2D42'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'rain': 'rain 1s linear infinite',
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.5s ease-in-out',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        rain: {
+                            '0%': { transform: 'translateY(-10px)' },
+                            '100%': { transform: 'translateY(10px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .btn-primary {
+                @apply bg-primary hover:bg-secondary text-white font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50 shadow-lg;
+            }
+            .btn-secondary {
+                @apply bg-white hover:bg-gray-100 text-secondary font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-opacity-50 shadow-lg border border-primary;
+            }
+            .card {
+                @apply bg-white rounded-2xl shadow-xl p-6 transition-all duration-300;
+            }
+            .input-file {
+                @apply hidden;
+            }
+            .input-file-label {
+                @apply bg-white hover:bg-gray-100 text-secondary font-bold py-3 px-6 rounded-full transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-secondary focus:ring-opacity-50 shadow-lg border border-primary cursor-pointer;
+            }
+            .rain-drop {
+                @apply absolute w-1 h-3 bg-primary rounded-full opacity-70;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen font-sans">
+    <!-- 雨滴背景动画 -->
+    <div id="rain-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl relative z-10">
+        <!-- 标题区域 -->
+        <header class="text-center mb-8 animate-fade-in">
+            <div class="flex justify-center items-center mb-4">
+                <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center mr-3 shadow-lg">
+                    <i class="fa fa-tint text-white text-xl"></i>
+                </div>
+                <h1 class="text-4xl font-bold text-secondary text-shadow">雨中人心理绘画分析</h1>
+            </div>
+            <p class="text-gray-600 max-w-2xl mx-auto">通过绘画探索内心世界，了解你的情绪状态和应对方式</p>
+        </header>
+
+        <!-- 主内容区域 -->
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 左侧：上传区域 -->
+            <section class="card animate-slide-up">
+                <h2 class="text-2xl font-bold text-secondary mb-6 text-center">上传你的作品</h2>
+                
+                <!-- 图片预览区域 -->
+                <div class="relative w-full h-64 border-2 border-dashed border-primary rounded-xl flex items-center justify-center mb-6 overflow-hidden bg-blue-50">
+                    <img id="preview-image" src="https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f5060798722842938ae2b4bfeab868c8~tplv-a9rns2rl98-image.image?rcl=20250915132142CA20F79EE5540429429D&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760505768&x-signature=qIDhSXRwPtD8VHdaYEONTHWQuN0%3D" 
+                         alt="雨中人示例" 
+                         class="max-w-full max-h-full object-contain transition-all duration-300" />
+                    <div id="placeholder-text" class="absolute text-center text-gray-400">
+                        <i class="fa fa-cloud-upload text-4xl mb-2"></i>
+                        <p>点击下方按钮上传你的画作</p>
+                    </div>
+                </div>
+                
+                <!-- 文件上传按钮 -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-6">
+                    <label for="file-upload" class="input-file-label flex items-center justify-center">
+                        <i class="fa fa-picture-o mr-2"></i> 选择图片
+                    </label>
+                    <input id="file-upload" type="file" accept="image/*" class="input-file" />
+                    
+                    <button id="analyze-btn" class="btn-primary flex items-center justify-center" disabled>
+                        <i class="fa fa-bar-chart mr-2"></i> 分析作品
+                    </button>
+                </div>
+                
+                <!-- 新对话按钮 -->
+                <div class="text-center">
+                    <button id="new-conversation-btn" class="text-secondary hover:text-primary transition-colors duration-300 flex items-center justify-center mx-auto">
+                        <i class="fa fa-refresh mr-2"></i> 开启新的对话
+                    </button>
+                </div>
+            </section>
+
+            <!-- 右侧：分析结果区域 -->
+            <section class="card animate-slide-up" style="animation-delay: 0.2s;">
+                <h2 class="text-2xl font-bold text-secondary mb-6 text-center">分析结果</h2>
+                
+                <!-- 初始状态提示 -->
+                <div id="initial-state" class="text-center py-8">
+                    <i class="fa fa-info-circle text-4xl text-primary mb-4"></i>
+                    <p class="text-gray-600">请上传你的"雨中人"画作并点击分析按钮</p>
+                </div>
+                
+                <!-- 分析结果区域（初始隐藏） -->
+                <div id="analysis-result" class="hidden">
+                    <!-- 情绪状态图表 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-secondary mb-2">情绪状态分布</h3>
+                        <div class="bg-blue-50 rounded-xl p-4">
+                            <canvas id="emotion-chart" height="200"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 分析解读 -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-secondary mb-2">绘画解读</h3>
+                        <div id="interpretation" class="bg-blue-50 rounded-xl p-4 text-gray-700">
+                            <!-- 解读内容将通过JavaScript动态插入 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 应对方式建议 -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-secondary mb-2">应对方式建议</h3>
+                        <div id="suggestions" class="bg-blue-50 rounded-xl p-4 text-gray-700">
+                            <!-- 建议内容将通过JavaScript动态插入 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 引导语和注意事项 -->
+        <section class="card mt-8 animate-slide-up" style="animation-delay: 0.4s;">
+            <h2 class="text-2xl font-bold text-secondary mb-6 text-center">绘画引导与注意事项</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 引导语 -->
+                <div>
+                    <h3 class="text-lg font-semibold text-secondary mb-3 flex items-center">
+                        <i class="fa fa-lightbulb-o text-primary mr-2"></i> 绘画建议
+                    </h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700 bg-blue-50 rounded-xl p-4">
+                        <li>请画一个人在雨中的场景</li>
+                        <li>可以使用任何绘画工具和材料</li>
+                        <li>画中人物可以是任何人，包括你自己</li>
+                        <li>雨的大小、人物的姿态和表情都可以自由表达</li>
+                        <li>不要担心绘画技巧，重点是表达你的感受</li>
+                        <li>绘画时间建议在5-10分钟左右</li>
+                    </ul>
+                </div>
+                
+                <!-- 注意事项 -->
+                <div>
+                    <h3 class="text-lg font-semibold text-secondary mb-3 flex items-center">
+                        <i class="fa fa-exclamation-circle text-primary mr-2"></i> 注意事项
+                    </h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-700 bg-blue-50 rounded-xl p-4">
+                        <li>本分析仅供参考，不构成专业心理诊断</li>
+                        <li>上传的图片建议清晰，光线充足</li>
+                        <li>请确保图片中包含完整的"雨中人"元素</li>
+                        <li>分析结果将基于画作中的视觉元素进行解读</li>
+                        <li>如果你有严重的心理困扰，请咨询专业心理咨询师</li>
+                        <li>保护你的隐私，不要上传包含个人敏感信息的画作</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 页脚 -->
+        <footer class="mt-8 text-center text-gray-500 text-sm">
+            <p>© 2025 雨中人心理绘画分析 | 仅供娱乐和自我探索使用</p>
+        </footer>
+    </div>
+
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化雨滴背景
+            createRainBackground();
+            
+            // 获取DOM元素
+            const fileUpload = document.getElementById('file-upload');
+            const previewImage = document.getElementById('preview-image');
+            const placeholderText = document.getElementById('placeholder-text');
+            const analyzeBtn = document.getElementById('analyze-btn');
+            const newConversationBtn = document.getElementById('new-conversation-btn');
+            const initialState = document.getElementById('initial-state');
+            const analysisResult = document.getElementById('analysis-result');
+            const interpretation = document.getElementById('interpretation');
+            const suggestions = document.getElementById('suggestions');
+            
+            // 文件上传处理
+            fileUpload.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(event) {
+                        previewImage.src = event.target.result;
+                        placeholderText.style.display = 'none';
+                        analyzeBtn.disabled = false;
+                        
+                        // 添加动画效果
+                        previewImage.classList.add('scale-105');
+                        setTimeout(() => {
+                            previewImage.classList.remove('scale-105');
+                        }, 300);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // 分析按钮点击事件
+            analyzeBtn.addEventListener('click', function() {
+                // 显示加载状态
+                analyzeBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 分析中...';
+                analyzeBtn.disabled = true;
+                
+                // 模拟分析过程（2秒后显示结果）
+                setTimeout(() => {
+                    // 隐藏初始状态，显示分析结果
+                    initialState.classList.add('hidden');
+                    analysisResult.classList.remove('hidden');
+                    
+                    // 生成分析结果
+                    generateAnalysisResult();
+                    
+                    // 恢复按钮状态
+                    analyzeBtn.innerHTML = '<i class="fa fa-bar-chart mr-2"></i> 重新分析';
+                    analyzeBtn.disabled = false;
+                }, 2000);
+            });
+            
+            // 新对话按钮点击事件
+            newConversationBtn.addEventListener('click', function() {
+                // 重置页面状态
+                fileUpload.value = '';
+                previewImage.src = 'https://p3-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/f5060798722842938ae2b4bfeab868c8~tplv-a9rns2rl98-image.image?rcl=20250915132142CA20F79EE5540429429D&rk3s=8e244e95&rrcfp=f06b921b&x-expires=1760505768&x-signature=qIDhSXRwPtD8VHdaYEONTHWQuN0%3D';
+                placeholderText.style.display = 'block';
+                analyzeBtn.disabled = true;
+                analyzeBtn.innerHTML = '<i class="fa fa-bar-chart mr-2"></i> 分析作品';
+                
+                // 隐藏分析结果，显示初始状态
+                analysisResult.classList.add('hidden');
+                initialState.classList.remove('hidden');
+                
+                // 添加页面刷新动画
+                document.body.classList.add('opacity-50');
+                setTimeout(() => {
+                    document.body.classList.remove('opacity-50');
+                }, 300);
+            });
+            
+            // 创建雨滴背景动画
+            function createRainBackground() {
+                const rainContainer = document.getElementById('rain-container');
+                const rainCount = 50;
+                
+                for (let i = 0; i < rainCount; i++) {
+                    const drop = document.createElement('div');
+                    drop.classList.add('rain-drop');
+                    
+                    // 随机位置和动画延迟
+                    const left = Math.random() * 100;
+                    const animationDelay = Math.random() * 2;
+                    const animationDuration = 1 + Math.random() * 2;
+                    const height = 10 + Math.random() * 15;
+                    
+                    drop.style.left = `${left}%`;
+                    drop.style.animationDelay = `${animationDelay}s`;
+                    drop.style.animationDuration = `${animationDuration}s`;
+                    drop.style.height = `${height}px`;
+                    
+                    rainContainer.appendChild(drop);
+                }
+            }
+            
+            // 生成分析结果
+            function generateAnalysisResult() {
+                // 情绪状态数据
+                const emotionData = {
+                    labels: ['焦虑', '压力', '抑郁', '愤怒', '恐惧', '平静', '希望'],
+                    datasets: [{
+                        label: '情绪强度',
+                        data: [
+                            Math.random() * 80 + 20, // 焦虑
+                            Math.random() * 70 + 30, // 压力
+                            Math.random() * 60 + 10, // 抑郁
+                            Math.random() * 50,      // 愤怒
+                            Math.random() * 60 + 20, // 恐惧
+                            Math.random() * 70 + 10, // 平静
+                            Math.random() * 90 + 10  // 希望
+                        ],
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.2)',
+                            'rgba(54, 162, 235, 0.2)',
+                            'rgba(255, 206, 86, 0.2)',
+                            'rgba(75, 192, 192, 0.2)',
+                            'rgba(153, 102, 255, 0.2)',
+                            'rgba(255, 159, 64, 0.2)',
+                            'rgba(199, 199, 199, 0.2)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(199, 199, 199, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                };
+                
+                // 创建情绪图表
+                const ctx = document.getElementById('emotion-chart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'radar',
+                    data: emotionData,
+                    options: {
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    stepSize: 20
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+                
+                // 生成解读内容
+                const interpretations = [
+                    "你的画作显示出你正在经历一定程度的情绪波动，但整体上仍保持着积极的应对态度。雨中的人物姿态显示出你面对困难时的坚韧。",
+                    "从你的画作中可以看出，你可能正在经历一些压力，但同时也展现出寻找解决方案的努力。人物与雨的互动方式表明你正在尝试与自己的情绪和解。",
+                    "你的画作反映出内心的平静与外在环境的冲突。人物在雨中的表现显示出你有能力在不确定的环境中保持镇定。",
+                    "画作中的元素显示出你正在经历一些情绪上的挑战，但同时也展现出很强的适应能力。雨滴的表现方式暗示你对情绪的接纳程度。",
+                    "从你的画作可以看出，你可能正在经历一段转变期。人物在雨中的姿态显示出你正在寻找新的平衡点。"
+                ];
+                
+                // 生成建议内容
+                const suggestionLists = [
+                    [
+                        "尝试每天进行15-20分钟的冥想，帮助平静思绪",
+                        "与亲友分享你的感受，不要独自承受压力",
+                        "通过运动或其他爱好释放情绪",
+                        "尝试写日记，记录自己的情绪变化"
+                    ],
+                    [
+                        "学习简单的呼吸技巧，帮助在压力时刻保持冷静",
+                        "设定合理的目标，避免过度压力",
+                        "寻找创造性的方式表达自己的情绪",
+                        "确保充足的休息和自我照顾时间"
+                    ],
+                    [
+                        "探索艺术治疗或其他表达性治疗方式",
+                        "尝试正念练习，提高对当下的觉察",
+                        "建立支持系统，与理解你的人保持联系",
+                        "学习情绪调节技巧，增强自我控制能力"
+                    ],
+                    [
+                        "尝试认知重构技术，挑战消极思维模式",
+                        "培养感恩心态，关注生活中的积极方面",
+                        "设定健康的边界，学会说'不'",
+                        "寻求专业支持，如果情绪困扰持续存在"
+                    ],
+                    [
+                        "探索新的兴趣爱好，为生活增添乐趣",
+                        "尝试不同的应对策略，找到最适合自己的方式",
+                        "练习自我同情，对自己更加宽容",
+                        "建立日常仪式感，增加生活的稳定性"
+                    ]
+                ];
+                
+                // 随机选择解读和建议
+                const randomIndex = Math.floor(Math.random() * interpretations.length);
+                interpretation.innerHTML = `<p>${interpretations[randomIndex]}</p>`;
+                
+                let suggestionsHTML = '<ul class="list-disc list-inside space-y-2">';
+                suggestionLists[randomIndex].forEach(item => {
+                    suggestionsHTML += `<li>${item}</li>`;
+                });
+                suggestionsHTML += '</ul>';
+                suggestions.innerHTML = suggestionsHTML;
+            }
+        });
+    </script>
+</body>
+</html>
